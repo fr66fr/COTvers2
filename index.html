@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>TradeDome – CFTC COT Analyzer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #263348;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 1.2rem; color: var(--text); display: flex; align-items: center; gap: 10px; cursor: pointer; letter-spacing: -0.01em; }
+    .brand span.accent { color: var(--accent); }
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dataset-select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.9; color: #0f172a; }
+    .btn-sound-on { background: rgba(16, 185, 129, 0.2); border-color: var(--green); color: #6ee7b7; }
+    .btn-pdf { background: rgba(245, 158, 11, 0.15); border-color: var(--amber); color: #fcd34d; }
+    .btn-pdf:hover { background: var(--amber); color: #0f172a; }
+    .container { max-width: 1120px; width: 100%; margin: 0 auto; padding: 20px 16px; flex: 1; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .grid-sectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-top: 12px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .card-clickable { cursor: pointer; }
+    .card-clickable:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .sector-icon { font-size: 1.8rem; margin-bottom: 8px; }
+    .sector-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+    .sector-sub { font-size: 0.85rem; color: var(--muted); }
+    .badge-ticker { font-size: 0.75rem; background: var(--bg); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; color: var(--accent); font-weight: 700; }
+    .search-box {
+      margin-top: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .search-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    .section-title { font-size: 1.05rem; font-weight: 700; margin: 24px 0 12px; color: var(--accent); border-left: 3px solid var(--accent); padding-left: 10px; }
+    .meta-bar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; }
+    .action-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 680px; }
+    th, td { padding: 11px 14px; text-align: right; border-bottom: 1px solid var(--border); }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: var(--surface-alt); color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+    .pos { color: var(--green); font-weight: 600; }
+    .neg { color: var(--red); font-weight: 600; }
+    .neu { color: var(--amber); font-weight: 600; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
+    .metric-label { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 6px; }
+    .metric-value { font-size: 1.25rem; font-weight: 700; margin-bottom: 6px; }
+    .metric-desc { font-size: 0.84rem; color: #cbd5e1; }
+    .progress-bar { width: 100%; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; border-radius: 999px; }
+    .checklist-box { background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 18px; }
+    .checklist-item { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .checklist-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .checklist-item strong { color: var(--accent); display: block; margin-bottom: 3px; font-size: 0.9rem; }
+    .chart-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .chart-legend { display: flex; gap: 18px; font-size: 0.85rem; margin-bottom: 10px; flex-wrap: wrap; }
+    .legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+    .loader { text-align: center; padding: 40px 20px; color: var(--accent); font-weight: 600; }
+    .error-box { background: rgba(239, 68, 68, 0.12); border: 1px solid var(--red); color: #fecaca; padding: 14px; border-radius: 10px; margin-top: 12px; }
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      text-align: center;
+      padding: 16px;
+      font-size: 0.82rem;
+      margin-top: 40px;
+    }
+    .print-header { display: none; }
+    .hidden { display: none !important; }
+
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      header, .breadcrumb, .action-group, .search-box, #installBtn { display: none !important; }
+      .print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+      }
+      .card, .meta-bar, .table-wrap, .metric-card, .checklist-box, .chart-box {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+      th { background: #f1f5f9 !important; color: #0f172a !important; }
+      .metric-desc, .sector-sub, td, div { color: #1e293b !important; }
+      .pos { color: #047857 !important; }
+      .neg { color: #b91c1c !important; }
+      footer { background: #ffffff !important; color: #475569 !important; border-top: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand" id="brandHomeBtn">
+    <svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" rx="96" fill="#1e293b" stroke="#334155" stroke-width="20"/>
+      <path d="M92 380 L196 260 L276 312 L396 144" stroke="#38bdf8" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="432,104 348,136 404,192" fill="#10b981"/>
+    </svg>
+    <span>Trade<span class="accent">Dome</span></span>
+  </div>
+
+  <div class="header-controls">
+    <select id="datasetSelect" class="dataset-select" title="Tipo di Report CFTC Disaggregated">
+      <option value="combined">CFTC Disaggregated: Futures + Opzioni</option>
+      <option value="futures">CFTC Disaggregated: Solo Futures</option>
+    </select>
+    <button id="soundToggleBtn" type="button" class="btn">🎵 Synth 80s: OFF</button>
+    <button id="pdfTopBtn" type="button" class="btn btn-pdf">📄 Esporta PDF</button>
+    <button id="installBtn" type="button" class="btn btn-primary hidden">📲 Installa App</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="print-header">
+    <div>
+      <strong style="font-size:1.3rem;">TradeDome – Report Istituzionale CFTC COT</strong><br/>
+      <span style="font-size:0.85rem;">Analisi Disaggregated Commitments of Traders</span>
+    </div>
+    <div style="font-size:0.82rem; text-align:right;">
+      Generato il <span id="printDate"></span>
+    </div>
+  </div>
+
+  <div id="breadcrumb" class="breadcrumb"></div>
+  <div id="appView"></div>
+</div>
+
+<footer>
+  © 2026 TradeDome by Fabio Rossi — Tutti i diritti riservati.
+</footer>
+
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "TradeDome – CFTC COT Analyzer",
+  "short_name": "TradeDome",
+  "description": "Analisi istituzionale Commitments of Traders (Disaggregated Futures + Opzioni e Solo Futures)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230f172a'/%3E%3Cpath d='M92 380 L196 260 L276 312 L396 144' stroke='%2338bdf8' stroke-width='38' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='428,108 352,136 404,188' fill='%2310b981'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
